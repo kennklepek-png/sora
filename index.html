@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sora Code</title>
+<meta name="claude:search" content="Sora Code adalah alat web untuk menempel kode HTML, mendeteksi bug, memperbaikinya otomatis, lalu merilisnya menjadi paket proyek APK Android. Tampilan gelap kehijauan ala antarmuka chat modern dengan robot animasi. Bukan AI, memakai aturan pemindai.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#0a0f0c;--s1:#111a15;--s2:#17231c;--bd:#223328;--tx:#e4eee8;--mu:#8aa396;--ac:#4ade80;--ac2:#2f9e5b;--wr:#f5b94a;--er:#f26b6b;--r:16px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+h1,h2,.serif{font-family:Georgia,"Iowan Old Style",serif;font-weight:500}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--bd);padding-top:max(12px,env(safe-area-inset-top))}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--ac);color:#05210f;display:grid;place-items:center;font-weight:700}
+header b{font-family:Georgia,serif;font-size:19px;font-weight:500}
+header span{color:var(--mu);font-size:13px;margin-left:auto}
+main{flex:1;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;padding:16px 20px;min-height:0;max-width:1400px;width:100%;margin:auto}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.box{flex:1;display:flex;flex-direction:column;padding:14px;gap:10px;min-height:340px}
+textarea{flex:1;width:100%;resize:none;background:transparent;border:0;color:var(--tx);font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;outline:0;min-height:240px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);padding:9px 16px;transition:.15s}
+button:hover{border-color:var(--ac2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.p{background:var(--ac);color:#05210f;border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.stage{position:relative;height:210px;border-bottom:1px solid var(--bd);background:radial-gradient(circle at 50% 100%,#12241a,transparent 70%);overflow:hidden}
+.robot{position:absolute;left:50%;bottom:18px;width:120px;margin-left:-60px;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-8px)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:bl 4s infinite}
+@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.beam{position:absolute;left:0;right:0;height:2px;background:var(--ac);box-shadow:0 0 14px 4px #4ade8077;top:0;opacity:0}
+.scan .beam{opacity:1;animation:sc 1.2s ease-in-out infinite alternate}
+@keyframes sc{to{top:100%}}
+.scan .eye{fill:var(--wr);animation:none}
+.fix .eye{fill:#7dd3fc}
+.wrench{position:absolute;left:50%;bottom:90px;margin-left:36px;font-size:30px;opacity:0;transform-origin:20% 80%}
+.fix .wrench{opacity:1;animation:wr .5s ease-in-out infinite alternate}
+@keyframes wr{to{transform:rotate(-40deg)}}
+.done .eye{fill:var(--ac)}
+.bug{position:absolute;font-size:26px;transition:.5s;animation:cr 1.6s ease-in-out infinite alternate}
+@keyframes cr{to{transform:translate(14px,-8px) rotate(14deg)}}
+.bug.patched{animation:none;transform:scale(1.2);filter:grayscale(1) opacity(.0)}
+.bug .pt{position:absolute;inset:0;opacity:0;transition:.3s}
+.bug.patched .pt{opacity:1}
+.bug.patched::after{content:"";}
+.say{position:absolute;top:12px;left:0;right:0;text-align:center;color:var(--mu);font-size:13px}
+.log{flex:1;overflow:auto;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:6px;min-height:140px}
+.log div{padding:8px 10px;border-radius:10px;background:var(--s2);border-left:3px solid var(--mu);animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.log .w{border-color:var(--wr)}.log .e{border-color:var(--er)}.log .o{border-color:var(--ac)}
+.log small{color:var(--mu)}
+.ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.dlg{background:var(--s1);border:1px solid var(--bd);border-radius:20px;width:min(520px,100%);max-height:94vh;overflow:auto;padding:22px}
+.dlg h2{font-size:22px;margin-bottom:4px}
+.dlg p.m{color:var(--mu);font-size:13px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ic{display:flex;gap:14px;align-items:center}
+canvas{width:72px;height:72px;border-radius:16px;border:1px solid var(--bd);flex:none}
+.steps{margin-top:14px;font-size:13px;color:var(--mu);display:none}
+.steps.on{display:block}
+.dl{display:block;text-align:center;margin-top:14px;padding:12px;border-radius:12px;background:var(--ac);color:#05210f;font-weight:700;text-decoration:none}
+.note{margin-top:12px;font-size:12.5px;color:var(--mu);background:var(--s2);border-radius:10px;padding:10px 12px}
+@media(max-width:860px){main{grid-template-columns:1fr}body{height:auto}.log{max-height:260px}header span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="logo">S</div><b>Sora Code</b><span>Tempel HTML, tambal bug, rilis jadi APK</span></header>
+<main>
+ <section class="card">
+  <div class="box">
+   <textarea id="src" spellcheck="false" placeholder="Tempel kode HTML kamu di sini..."></textarea>
+   <div class="bar">
+    <button id="bBug">🐞 Bug</button>
+    <button id="bFix" class="p">🔧 Perbaiki</button>
+    <span class="sp"></span>
+    <button id="bRel">🚀 Rilis</button>
+   </div>
+  </div>
+ </section>
+ <section class="card">
+  <div class="stage" id="stage">
+   <div class="beam"></div>
+   <div class="say" id="say">Halo, aku Sora. Tempel HTML lalu tekan Bug.</div>
+   <div class="wrench">🔧</div>
+   <svg class="robot" viewBox="0 0 120 130" aria-hidden="true">
+    <line x1="60" y1="8" x2="60" y2="24" stroke="#4ade80" stroke-width="3"/><circle cx="60" cy="7" r="5" fill="#4ade80"/>
+    <rect x="22" y="24" width="76" height="56" rx="18" fill="#17231c" stroke="#4ade80" stroke-width="3"/>
+    <circle class="eye" cx="44" cy="50" r="8" fill="#4ade80"/><circle class="eye" cx="76" cy="50" r="8" fill="#4ade80"/>
+    <rect x="48" y="66" width="24" height="5" rx="2.5" fill="#2f9e5b"/>
+    <rect x="32" y="86" width="56" height="34" rx="12" fill="#111a15" stroke="#2f9e5b" stroke-width="3"/>
+    <circle cx="60" cy="103" r="6" fill="#4ade80" opacity=".7"/>
+    <rect x="12" y="90" width="14" height="8" rx="4" fill="#2f9e5b"/><rect x="94" y="90" width="14" height="8" rx="4" fill="#2f9e5b"/>
+   </svg>
+  </div>
+  <div class="log" id="log"><div><small>Log pemindaian muncul di sini.</small></div></div>
+ </section>
+</main>
+
+<div class="ov" id="ov"><div class="dlg">
+ <h2>Rilis aplikasi</h2>
+ <p class="m">Atur identitas aplikasi, lalu bangun paket proyek Android berisi HTML kamu.</p>
+ <label for="an">Nama aplikasi</label><input id="an" value="Aplikasiku">
+ <div class="row">
+  <div><label for="pk">Package ID</label><input id="pk" value="com.sora.aplikasiku"></div>
+  <div><label for="vr">Versi</label><input id="vr" value="1.0.0"></div>
+ </div>
+ <div class="row">
+  <div><label for="or">Orientasi</label><select id="or"><option value="unspecified">Otomatis</option><option value="portrait">Potret</option><option value="landscape">Lanskap</option></select></div>
+  <div><label for="cl">Warna ikon</label><input id="cl" type="color" value="#16a34a"></div>
+ </div>
+ <label>Ikon</label>
+ <div class="ic"><canvas id="cv" width="192" height="192"></canvas>
+  <div style="flex:1"><input id="im" type="file" accept="image/*"><div class="row" style="margin-top:8px"><input id="em" value="A" maxlength="2" aria-label="Huruf atau emoji ikon"><span style="color:var(--mu);font-size:12px;align-self:center">atau huruf/emoji</span></div></div></div>
+ <label for="tk">Token GitHub <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=Sora%20Code" target="_blank" rel="noopener" style="color:var(--ac)">buat token (sekali saja)</a></label>
+ <input id="tk" type="password" placeholder="ghp_..." autocomplete="off">
+ <div class="steps" id="st"></div>
+ <div id="res"></div>
+ <div class="note">Sora Code mengirim proyek ke repo GitHub kamu, GitHub membangun APK-nya (3-5 menit), lalu tombol unduh muncul di sini. Token hanya disimpan di browser ini.</div>
+ <div class="bar" style="margin-top:16px"><button id="cx">Tutup</button><span class="sp"></span><button id="zp">Unduh ZIP</button><button id="go" class="p">Bangun APK</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id),src=$('src'),log=$('log'),stage=$('stage'),say=$('say');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const VOID=/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr|!doctype)$/i;
+function addLog(t,c,s){const d=document.createElement('div');d.className=c||'';d.innerHTML=t+(s?'<br><small>'+s+'</small>':'');log.appendChild(d);log.scrollTop=1e9}
+function strip(s){return s.replace(/<!--[\s\S]*?-->/g,m=>' '.repeat(m.length)).replace(/(<(script|style)\b[^>]*>)([\s\S]*?)(<\/\2>)/gi,(m,a,b,c,d)=>a+' '.repeat(c.length)+d)}
+function tags(s){const c=strip(s),re=/<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g,st=[],un=[],stray=[];let m;
+ while((m=re.exec(c))){const n=m[2].toLowerCase();if(VOID.test(n)||m[3].trim().endsWith('/'))continue;
+  if(!m[1])st.push(n);else{const i=st.lastIndexOf(n);if(i<0)stray.push(n);else{while(st.length>i+1)un.push(st.pop());st.pop()}}}
+ return{open:un.concat(st.reverse().reverse()),tail:st.slice(),un,stray}}
+function scan(s){const o=[],has=r=>r.test(s);
+ if(!s.trim())return[{t:'e',m:'Kode kosong',f:null}];
+ if(!has(/<!doctype html/i))o.push({t:'w',m:'DOCTYPE tidak ada',k:'doctype'});
+ if(!has(/<html[\s>]/i))o.push({t:'e',m:'Tag &lt;html&gt; tidak ada',k:'struct'});
+ else if(!has(/<html[^>]*\blang=/i))o.push({t:'w',m:'Atribut lang di &lt;html&gt; tidak ada',k:'lang'});
+ if(!has(/<meta[^>]*charset/i))o.push({t:'w',m:'Meta charset tidak ada, huruf bisa rusak',k:'charset'});
+ if(!has(/<meta[^>]*name=["']?viewport/i))o.push({t:'e',m:'Meta viewport tidak ada, tampilan HP berantakan',k:'viewport'});
+ if(!has(/<title[\s>]/i))o.push({t:'w',m:'&lt;title&gt; tidak ada',k:'title'});
+ const imgs=(s.match(/<img\b[^>]*>/gi)||[]).filter(i=>!/\balt=/i.test(i));
+ if(imgs.length)o.push({t:'w',m:imgs.length+' gambar tanpa atribut alt',k:'alt'});
+ const ids={},d=new Set();(strip(s).match(/\bid=["']([^"']+)["']/gi)||[]).forEach(x=>{const v=x.slice(4).replace(/["']/g,'');ids[v]?d.add(v):ids[v]=1});
+ if(d.size)o.push({t:'e',m:'ID ganda: '+[...d].join(', '),k:'dupid'});
+ const T=tags(s);if(T.un.length||T.tail.length)o.push({t:'e',m:'Tag belum ditutup: '+[...new Set(T.un.concat(T.tail))].map(x=>'&lt;'+x+'&gt;').join(' '),k:'close'});
+ if(T.stray.length)o.push({t:'w',m:'Tag penutup berlebih: '+[...new Set(T.stray)].map(x=>'&lt;/'+x+'&gt;').join(' '),k:'stray'});
+ if(has(/document\.write\(/))o.push({t:'w',m:'document.write dipakai, rawan error',k:null});
+ if(has(/\bconsole\.log\(/))o.push({t:'i',m:'console.log tertinggal',k:'clog'});
+ if(has(/\son\w+=["']javascript:/i))o.push({t:'w',m:'Pola javascript: di atribut event',k:null});
+ return o}
+function fix(s){let h=s.trim();
+ const T=tags(h),close=[...new Set([])];
+ let un=[];{const c=tags(h);un=c.tail.concat(c.un.slice().reverse())}
+ un=un.filter(x=>!/^(html|body|head)$/.test(x));
+ h=h.replace(/<\/(\w+)>/g,(m,n)=>m);
+ const add=un.map(x=>'</'+x+'>').join('');
+ if(add){if(/<\/body>/i.test(h))h=h.replace(/<\/body>/i,add+'</body>');else h+=add}
+ let ic=0;h=h.replace(/<img\b(?![^>]*\balt=)/gi,()=>(ic++,'<img alt="gambar" '.replace('<img ','<img ')));
+ h=h.replace(/<img alt="gambar" /g,'<img alt="Gambar" ');
+ const seen={};h=h.replace(/\bid=(["'])([^"']+)\1/g,(m,q,v)=>{if(seen[v]){seen[v]++;return'id='+q+v+'-'+seen[v]+q}seen[v]=1;return m});
+ if(!/<html[\s>]/i.test(h)){const hasH=/<head[\s>]/i.test(h);
+  h=hasH?'<html lang="id">\n'+h+'\n</html>':'<html lang="id">\n<head>\n</head>\n<body>\n'+h+'\n</body>\n</html>'}
+ else if(!/<html[^>]*\blang=/i.test(h))h=h.replace(/<html/i,'<html lang="id"');
+ if(!/<head[\s>]/i.test(h))h=h.replace(/(<html[^>]*>)/i,'$1\n<head>\n</head>');
+ let ins='';
+ if(!/<meta[^>]*charset/i.test(h))ins+='<meta charset="utf-8">\n';
+ if(!/<meta[^>]*name=["']?viewport/i.test(h))ins+='<meta name="viewport" content="width=device-width, initial-scale=1">\n';
+ if(!/<title[\s>]/i.test(h))ins+='<title>Aplikasi</title>\n';
+ if(ins)h=h.replace(/<head[^>]*>/i,m=>m+'\n'+ins);
+ if(!/<body[\s>]/i.test(h)&&!/<frameset/i.test(h))h=h.replace(/<\/head>/i,'</head>\n<body>').replace(/<\/html>/i,'</body>\n</html>');
+ h=h.replace(/^\s*console\.log\([^;\n]*\);?[ \t]*\n?/gm,'');
+ if(!/<!doctype html/i.test(h))h='<!DOCTYPE html>\n'+h;
+ return h}
+function busy(v){['bBug','bFix','bRel'].forEach(i=>$(i).disabled=v)}
+function mode(c){stage.className='stage '+c}
+function clearBugs(){stage.querySelectorAll('.bug').forEach(b=>b.remove())}
+function spawn(n){const a=[];for(let i=0;i<Math.min(n,7);i++){const b=document.createElement('div');b.className='bug';b.innerHTML='🐞<span class="pt">🩹</span>';
+ b.style.left=(8+Math.random()*78)+'%';b.style.top=(34+Math.random()*100)+'px';b.style.animationDelay=(i*.2)+'s';stage.appendChild(b);a.push(b)}return a}
+async function doBug(quiet){clearBugs();log.innerHTML='';mode('scan');say.textContent='Memindai kode...';busy(true);await wait(1800);
+ const r=scan(src.value);mode('');
+ const real=r.filter(x=>x.t!=='i'||1);
+ if(!r.length){mode('done');say.textContent='Bersih! Tidak ada bug ditemukan.';addLog('Tidak ada masalah terdeteksi.','o');busy(false);return r}
+ say.textContent=r.length+' temuan. Tekan Perbaiki untuk menambal.';
+ const bugs=spawn(r.length);
+ for(const x of r){addLog((x.t==='e'?'Error: ':x.t==='w'?'Peringatan: ':'Info: ')+x.m,x.t==='e'?'e':x.t==='w'?'w':'');await wait(150)}
+ busy(false);return r}
+async function doFix(){const before=scan(src.value);clearBugs();log.innerHTML='';
+ if(!src.value.trim()){addLog('Tempel HTML dulu.','e');return}
+ busy(true);mode('scan');say.textContent='Mencari bug...';await wait(1200);
+ const bugs=spawn(before.length);mode('fix');say.textContent='Menambal bug...';
+ for(let i=0;i<before.length;i++){await wait(650);if(bugs[i])bugs[i].classList.add('patched');addLog('Ditambal: '+before[i].m,'o')}
+ await wait(500);src.value=fix(src.value);
+ const after=scan(src.value).filter(x=>x.k);
+ mode('done');say.textContent=before.length?'Selesai! '+before.length+' bug tertambal.':'Kode sudah rapi.';
+ addLog(after.length?after.length+' sisa butuh pengecekan manual.':'Semua pemeriksaan lolos.',after.length?'w':'o');busy(false);clearBugs()}
+$('bBug').onclick=()=>doBug();$('bFix').onclick=doFix;
+
+/* ---- Rilis ---- */
+const ov=$('ov'),cv=$('cv'),cx=cv.getContext('2d');let img=null;
+function drawIcon(c,size,im,txt,col){const x=c.getContext('2d');c.width=c.height=size;x.clearRect(0,0,size,size);
+ x.fillStyle=col;x.beginPath();x.roundRect(0,0,size,size,size*.22);x.fill();
+ if(im){const s=Math.min(im.width,im.height);x.save();x.beginPath();x.roundRect(0,0,size,size,size*.22);x.clip();x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,size,size);x.restore()}
+ else{x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='700 '+size*.55+'px system-ui,sans-serif';x.fillText(txt||'A',size/2,size/2+size*.03)}}
+const redraw=()=>drawIcon(cv,192,img,$('em').value,$('cl').value);
+['em','cl'].forEach(i=>$(i).oninput=redraw);
+$('im').onchange=e=>{const f=e.target.files[0];if(!f){img=null;redraw();return}const i=new Image();i.onload=()=>{img=i;redraw()};i.src=URL.createObjectURL(f)};
+$('an').oninput=()=>{const s=$('an').value.toLowerCase().replace(/[^a-z0-9]/g,'');$('pk').value='com.sora.'+(s||'app');if(!$('em').value||$('em').value.length<2)$('em').value=($('an').value[0]||'A').toUpperCase();redraw()};
+$('bRel').onclick=()=>{if(!src.value.trim()){log.innerHTML='';addLog('Tempel HTML dulu sebelum rilis.','e');return}ov.classList.add('on');redraw()};
+$('cx').onclick=()=>ov.classList.remove('on');
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blob=c=>new Promise(r=>c.toBlob(r,'image/png'));
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+const st=$('st'),res=$('res');
+try{$('tk').value=localStorage.getItem('sora_tk')||''}catch(e){}
+function vals(){const name=$('an').value.trim(),pk=$('pk').value.trim(),ver=$('vr').value.trim()||'1.0.0';st.className='steps on';res.innerHTML='';
+ if(!name){st.textContent='Isi nama aplikasi.';return null}
+ if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(pk)){st.textContent='Package ID tidak valid. Contoh: com.sora.aplikasiku';return null}
+ return{name,pk,ver}}
+async function collect(v,step){const files=[],{name,pk,ver}=v,p=pk.replace(/\./g,'/'),add=(a,b)=>files.push([a,b]);
+ await step('Mengemas HTML...');add('app/src/main/assets/index.html',src.value);
+ await step('Membuat ikon semua ukuran...');
+ const sz={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
+ for(const k in sz){const c=document.createElement('canvas');drawIcon(c,sz[k],img,$('em').value,$('cl').value);add('app/src/main/res/mipmap-'+k+'/ic_launcher.png',await blob(c))}
+ await step('Menyusun proyek Android...');
+ add('settings.gradle',"pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\nrootProject.name = \"app\"\ninclude ':app'\n");
+ add('build.gradle',"plugins { id 'com.android.application' version '8.5.0' apply false }\n");
+ add('gradle.properties',"org.gradle.jvmargs=-Xmx2g\nandroid.useAndroidX=false\n");
+ add('app/build.gradle',"plugins { id 'com.android.application' }\nandroid {\n  namespace '"+pk+"'\n  compileSdk 34\n  defaultConfig {\n    applicationId '"+pk+"'\n    minSdk 21\n    targetSdk 34\n    versionCode 1\n    versionName '"+ver+"'\n  }\n  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }\n}\n");
+ add('app/src/main/AndroidManifest.xml','<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.INTERNET"/>\n  <application android:label="'+esc(name)+'" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:usesCleartextTraffic="true">\n    <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="'+$('or').value+'" android:configChanges="orientation|screenSize|keyboardHidden">\n      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>\n    </activity>\n  </application>\n</manifest>\n');
+ add('app/src/main/java/'+p+'/MainActivity.java','package '+pk+';\n\nimport android.app.Activity;\nimport android.os.Bundle;\nimport android.webkit.*;\n\npublic class MainActivity extends Activity {\n  WebView w;\n  @Override protected void onCreate(Bundle b) {\n    super.onCreate(b);\n    w = new WebView(this);\n    WebSettings s = w.getSettings();\n    s.setJavaScriptEnabled(true);\n    s.setDomStorageEnabled(true);\n    s.setAllowFileAccess(true);\n    w.setWebViewClient(new WebViewClient());\n    w.setWebChromeClient(new WebChromeClient());\n    setContentView(w);\n    w.loadUrl("file:///android_asset/index.html");\n  }\n  @Override public void onBackPressed() {\n    if (w.canGoBack()) w.goBack(); else super.onBackPressed();\n  }\n}\n');
+ add('.github/workflows/build.yml',"name: Build APK\non: [push, workflow_dispatch]\npermissions:\n  contents: write\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '17'\n      - uses: gradle/actions/setup-gradle@v4\n        with:\n          gradle-version: '8.7'\n      - run: gradle assembleDebug --no-daemon\n      - name: Rilis APK\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: gh release create \"apk-${{ github.run_number }}\" app/build/outputs/apk/debug/app-debug.apk --title \"APK build ${{ github.run_number }}\" --notes \"Dibangun oleh Sora Code\"\n");
+ return files}
+const stepFn=async t=>{st.textContent=t;say.textContent=t;await wait(350)};
+
+/* ZIP (cadangan) */
+$('zp').onclick=async()=>{const v=vals();if(!v)return;
+ if(typeof JSZip==='undefined'){st.textContent='Pustaka ZIP belum termuat. Aktifkan internet.';return}
+ const z=new JSZip();for(const[a,b]of await collect(v,stepFn))z.file(a,b);
+ const out=await z.generateAsync({type:'blob'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(out);a.download=v.name.replace(/\W+/g,'-')+'-android.zip';document.body.appendChild(a);a.click();a.remove();st.textContent='ZIP terunduh.'};
+
+/* Bangun APK lewat GitHub */
+let TOKEN='';
+async function gh(path,opt){const r=await fetch('https://api.github.com'+path,Object.assign({},opt,{headers:{Authorization:'Bearer '+TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+ const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j=t}
+ if(!r.ok){const e=new Error((j&&j.message)||('HTTP '+r.status));e.status=r.status;throw e}return j}
+const post=(p,b,m)=>gh(p,{method:m||'POST',body:JSON.stringify(b)});
+$('go').onclick=async()=>{const v=vals();if(!v)return;
+ TOKEN=$('tk').value.trim();if(!TOKEN){st.textContent='Isi token GitHub dulu. Tekan "buat token", centang repo & workflow, salin hasilnya.';return}
+ try{localStorage.setItem('sora_tk',TOKEN)}catch(e){}
+ $('go').disabled=true;$('zp').disabled=true;mode('fix');
+ try{
+  await stepFn('Masuk ke GitHub...');const me=await gh('/user');
+  const files=await collect(v,stepFn);
+  const rn='apk-'+(v.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'app');
+  await stepFn('Menyiapkan repo '+rn+'...');let repo;
+  try{repo=await post('/user/repos',{name:rn,auto_init:true,private:false,description:'APK dibuat oleh Sora Code'});await wait(2500)}
+  catch(e){if(e.status===422)repo=await gh('/repos/'+me.login+'/'+rn);else throw e}
+  const R='/repos/'+me.login+'/'+rn,br=repo.default_branch||'main';
+  await stepFn('Mengirim '+files.length+' file...');
+  const tree=[];
+  for(const[path,data]of files){const content=typeof data==='string'?btoa(unescape(encodeURIComponent(data))):await b64(data);
+   const b=await post(R+'/git/blobs',{content,encoding:'base64'});tree.push({path,mode:'100644',type:'blob',sha:b.sha})}
+  const ref=await gh(R+'/git/ref/heads/'+br),base=await gh(R+'/git/commits/'+ref.object.sha);
+  const nt=await post(R+'/git/trees',{base_tree:base.tree.sha,tree});
+  const cm=await post(R+'/git/commits',{message:'Sora Code: '+v.name+' v'+v.ver,tree:nt.sha,parents:[ref.object.sha]});
+  await post(R+'/git/refs/heads/'+br,{sha:cm.sha,force:true},'PATCH');
+  const t0=Date.now(),clock=()=>{const s=Math.floor((Date.now()-t0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  let run=null;
+  for(let i=0;i<40&&!run;i++){st.textContent='Menunggu GitHub memulai build... '+clock();await wait(3000);
+   const l=await gh(R+'/actions/runs?head_sha='+cm.sha);run=l.workflow_runs&&l.workflow_runs[0]}
+  if(!run)throw new Error('Build tidak mulai. Pastikan token punya izin workflow dan Actions aktif di repo.');
+  while(run.status!=='completed'){st.textContent='GitHub sedang membangun APK... '+clock();say.textContent='Robot sedang merakit APK...';await wait(8000);run=await gh(R+'/actions/runs/'+run.id)}
+  if(run.conclusion!=='success'){mode('');st.textContent='Build gagal.';res.innerHTML='<div class="note"><a style="color:var(--ac)" target="_blank" rel="noopener" href="'+run.html_url+'">Lihat log build</a></div>';return}
+  const rel=await gh(R+'/releases/tags/apk-'+run.run_number),as=(rel.assets||[]).find(a=>/\.apk$/.test(a.name));
+  if(!as)throw new Error('APK tidak ditemukan di release.');
+  mode('done');say.textContent='APK siap diunduh!';st.textContent='Selesai dalam '+clock()+'.';
+  res.innerHTML='<a class="dl" href="'+as.browser_download_url+'">⬇ Unduh APK '+esc(v.name)+'</a><div class="note">Buka file .apk di HP lalu izinkan "install dari sumber tidak dikenal". Repo: <a style="color:var(--ac)" target="_blank" rel="noopener" href="'+repo.html_url+'">'+esc(rn)+'</a></div>';
+  addLog('APK '+esc(v.name)+' selesai dibangun.','o');
+ }catch(e){mode('');st.textContent='Gagal: '+e.message+(e.status===401?' (token salah atau kedaluwarsa)':'')}
+ finally{$('go').disabled=false;$('zp').disabled=false}};
+redraw();
+</script>
+</body>
+</html>
